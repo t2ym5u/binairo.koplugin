@@ -1,4 +1,5 @@
 local UndoStack = require("undo_stack")
+
 local Timer     = require("timer")
 local _         = require("i18n")
 local Hint       = require("hint")
@@ -19,6 +20,17 @@ local bit        = require("bit")
 -- Cell values: nil (empty), 0, or 1.
 -- ---------------------------------------------------------------------------
 
+-- The undo stack is saved with the game, so it is bounded like the rest of
+-- the fleet's. Saves from before the bound may hold more moves: keep the
+-- most recent UNDO_MAX.
+local UNDO_MAX = 200
+local function recentUndo(list)
+    if type(list) ~= "table" or #list <= UNDO_MAX then return list end
+    local out = {}
+    for i = #list - UNDO_MAX + 1, #list do out[#out + 1] = list[i] end
+    return out
+end
+
 local BinairoBoard = {}
 BinairoBoard.__index = BinairoBoard
 
@@ -33,7 +45,7 @@ function BinairoBoard:new(opts)
         given      = {},
         errors     = {},
         solved     = false,
-        undo       = UndoStack:new(),
+        undo       = UndoStack:new({ max_size = UNDO_MAX }),
         timer      = Timer:new(),
     }, self)
 end
@@ -824,7 +836,7 @@ function BinairoBoard:load(data)
     self.solved     = data.solved or false
     self.errors     = {}
     self.timer:load(data.timer)
-    self.undo:load(data.undo)
+    self.undo:load(recentUndo(data.undo))
     return true
 end
 
