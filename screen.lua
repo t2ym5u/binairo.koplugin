@@ -172,6 +172,7 @@ end
 -- ---------------------------------------------------------------------------
 
 function BinairoScreen:onNewGame()
+    self._revealed = nil
     math.randomseed(os.time())
     self:_generate()
     self.plugin:saveState(self.board:serialize())
@@ -217,11 +218,21 @@ function BinairoScreen:onCheck()
 end
 
 function BinairoScreen:onReveal()
+    self._revealed = true -- not a solve (solveRecord)
     self.board:revealSolution()
     self.board_widget:refresh(self)
     self.plugin:saveState(self.board:serialize())
     self:updateStatus(_("Solution revealed."))
     self:refreshActionBar()
+end
+
+-- Records (game-common's puzzle_stats.lua): nil until the player solves the
+-- puzzle. The time comes from the board's timer; a hint keeps it out of
+-- the records, and so does Reveal, which fills the grid (self._revealed).
+function BinairoScreen:solveRecord()
+    local b = self.board
+    if not b.solved then return nil end
+    return { size = T("%1×%1", b.n), level = b.difficulty, assisted = self._revealed or nil }
 end
 
 function BinairoScreen:isRoundOver()
